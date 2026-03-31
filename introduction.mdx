@@ -1,0 +1,66 @@
+---
+title: "SmartRide Watch"
+description: "A WearOS prototype for glanceable, one-tap ride-hailing — built with React, Vite, and Tailwind CSS, optimized for circular smartwatch displays."
+---
+
+SmartRide Watch is an interactive prototype demonstrating a complete ride-hailing experience designed specifically for WearOS and circular smartwatch displays. Built as an HCI research project (SWE 482), it showcases how complex user flows can be distilled into glanceable, wrist-optimized interactions.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Clone the repo and run the dev server in under two minutes
+  </Card>
+  <Card title="Project Structure" icon="folder-tree" href="/project-structure">
+    Understand how screens, components, and types are organized
+  </Card>
+  <Card title="Ride Flow" icon="route" href="/screens/request-ride">
+    Walk through the full ride lifecycle from request to completion
+  </Card>
+  <Card title="Components & Design" icon="palette" href="/components/watch-frame">
+    Explore the watch frame, progress ring, and UX principles
+  </Card>
+</CardGroup>
+
+## What it demonstrates
+
+SmartRide Watch covers the complete ride-hailing lifecycle across 16 screens, all constrained to a 320×320px circular display:
+
+<CardGroup cols={2}>
+  <Card title="One-tap ride request" icon="hand-pointer">
+    Large 44–48dp primary button sized for wrist interaction, with voice command hint
+  </Card>
+  <Card title="Animated driver matching" icon="loader">
+    Circular progress ring with real-time simulation advancing to driver assignment
+  </Card>
+  <Card title="Live ETA tracking" icon="clock">
+    Text-only ETA countdown with progress ring — no maps needed on a tiny display
+  </Card>
+  <Card title="Safe cancellation" icon="shield-check">
+    Confirmation dialogs prevent accidental ride cancellation
+  </Card>
+  <Card title="Notifications & history" icon="bell">
+    Card-list views optimized for recognition over recall
+  </Card>
+  <Card title="Error recovery" icon="rotate-right">
+    "No drivers" screen guides users back to a working state
+  </Card>
+</CardGroup>
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | React 18 + TypeScript |
+| Build tool | Vite |
+| Styling | Tailwind CSS + custom design tokens |
+| UI primitives | shadcn/ui (Radix UI) |
+| Routing | React Router v6 |
+| Icons | Lucide React |
+| Deployment | Vercel (auto-deploy on push to `master`) |
+
+## HCI principles
+
+Every screen is mapped to Nielsen's 10 Usability Heuristics, ensuring the prototype meets industry-standard UX criteria for visibility, efficiency, error prevention, and recoverability.
+
+<Note>
+  This is a front-end prototype with simulated ride data. No real backend, payments, or location services are connected.
+</Note>

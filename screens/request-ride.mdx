@@ -1,0 +1,102 @@
+---
+title: "Request ride screen"
+description: "The home and launch screen of SmartRide Watch — request a ride with a single tap."
+---
+
+The request ride screen is the entry point for the entire ride flow. It shows your current pickup location, your default destination, and a large central button to begin requesting a ride.
+
+## Layout
+
+The screen is divided into three vertical zones:
+
+**Header row** — spans the full width with three elements:
+- Settings button (left) — navigates to the settings screen
+- Current pickup location with a pulsing dot indicator (center)
+- Ride history button (right) — navigates to the history screen
+
+**Central request button** — a large circular primary button labeled "Request Ride". Tapping it advances to the car type selection screen.
+
+**Destination row** — a tappable pill at the bottom showing the current destination. Tapping it opens the destination editing screen.
+
+## Voice command
+
+Below the central button, a microphone icon and the hint text `"Hey Google, request a ride"` are displayed. This implements FR14 — voice-initiated ride requests on WearOS devices.
+
+<Note>
+The voice command hint is visual only in this prototype. On a real WearOS device, this integrates with Google Assistant to trigger `onRequestRide` directly.
+</Note>
+
+## Props
+
+<ParamField path="onRequestRide" type="() => void" required>
+  Called when the user taps the central request button. Navigates to the car type screen.
+</ParamField>
+
+<ParamField path="onSettings" type="() => void">
+  Called when the user taps the settings icon in the top-left corner.
+</ParamField>
+
+<ParamField path="onHistory" type="() => void">
+  Called when the user taps the history icon in the top-right corner.
+</ParamField>
+
+<ParamField path="onEditDestination" type="() => void">
+  Called when the user taps the destination row at the bottom. Opens the destination screen.
+</ParamField>
+
+<ParamField path="pickup" type="string" default="King Saud University">
+  The current pickup location label shown in the header center.
+</ParamField>
+
+<ParamField path="destination" type="string" default="CCIS Building">
+  The destination label shown in the bottom row.
+</ParamField>
+
+## Component interface
+
+```typescript
+interface RequestRideScreenProps {
+  onRequestRide: () => void;
+  onSettings?: () => void;
+  onHistory?: () => void;
+  onEditDestination?: () => void;
+  pickup?: string;
+  destination?: string;
+}
+```
+
+## Usage in SmartWatchApp
+
+```tsx
+case "request":
+  return (
+    <RequestRideScreen
+      onRequestRide={handleRequestRide}
+      onSettings={() => setCurrentScreen("settings")}
+      onHistory={() => setCurrentScreen("history")}
+      onEditDestination={() => setCurrentScreen("destination")}
+      pickup={pickup}
+      destination={destination}
+    />
+  );
+```
+
+`handleRequestRide` simply advances to the `"carType"` screen:
+
+```typescript
+const handleRequestRide = () => setCurrentScreen("carType");
+```
+
+## Screen flow
+
+<Steps>
+  <Step title="View current location">
+    The header shows your GPS-detected pickup point next to a pulsing location dot.
+  </Step>
+  <Step title="Optionally update destination">
+    Tap the destination row at the bottom to open the destination screen and choose a different drop-off.
+  </Step>
+  <Step title="Request the ride">
+    Tap the central "Request Ride" button to move to car type selection.
+  </Step>
+</Steps>

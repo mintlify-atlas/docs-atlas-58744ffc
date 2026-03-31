@@ -1,0 +1,173 @@
+---
+title: "Notifications & ride history"
+description: "Reference for NotificationsScreen and HistoryScreen — the card-list views that surface ride updates and past trips without requiring the rider to recall details."
+---
+
+Both screens use a **card-list pattern** that presents information visually so riders can scan and recognize rather than remember. This directly applies Nielsen heuristic 6 (recognition rather than recall), which is especially important on a 320×320px wrist display where text is small.
+
+<CardGroup cols={2}>
+  <Card title="NotificationsScreen" icon="bell">
+    Scrollable list of ride-event cards, each typed and time-stamped
+  </Card>
+  <Card title="HistoryScreen" icon="clock">
+    Past rides list with destination, elapsed time, and a rebook hint
+  </Card>
+</CardGroup>
+
+## Navigation flow
+
+<Steps>
+  <Step title="From the request screen — history">
+    The **request** screen exposes an `onHistory` handler. Tapping it calls `setCurrentScreen("history")`, rendering `HistoryScreen` directly — no detour through Settings.
+  </Step>
+  <Step title="From settings — notifications">
+    **SettingsScreen** exposes an `onNotifications` handler. Tapping **Notifications** in the menu calls `setCurrentScreen("notifications")`, rendering `NotificationsScreen`.
+  </Step>
+  <Step title="Return to origin">
+    Both screens call `onBack`, which maps to `setCurrentScreen("request")` for `HistoryScreen` and `setCurrentScreen("settings")` for `NotificationsScreen`.
+  </Step>
+</Steps>
+
+---
+
+## NotificationsScreen
+
+`NotificationsScreen` shows a chronological list of ride-event cards. Each card communicates event type, status, and recency at a glance using a distinct icon and color-coded badge.
+
+```tsx NotificationsScreen.tsx
+interface NotificationsScreenProps {
+  onBack: () => void;
+}
+```
+
+### Card structure
+
+Every notification card contains four fields rendered in a horizontal icon + text layout:
+
+| Field | Source property | Example |
+|---|---|---|
+| Icon badge | `icon`, `bgColor`, `color` | Green car icon on arrival |
+| Title | `title` | "Driver Arrived" |
+| Message | `message` | "Ahmed K. is waiting outside" |
+| Timestamp | `time` | "Just now" |
+
+```tsx NotificationsScreen.tsx
+const notifications = [
+  {
+    id: 1,
+    type: "arrived",
+    title: "Driver Arrived",
+    message: "Ahmed K. is waiting outside",
+    time: "Just now",
+    icon: Car,
+    color: "text-success",
+    bgColor: "bg-success/20"
+  },
+  {
+    id: 2,
+    type: "approaching",
+    title: "Driver Approaching",
+    message: "2 minutes away",
+    time: "2 min ago",
+    icon: Clock,
+    color: "text-primary",
+    bgColor: "bg-primary/20"
+  },
+  {
+    id: 3,
+    type: "accepted",
+    title: "Ride Confirmed",
+    message: "Ahmed K. accepted your ride",
+    time: "5 min ago",
+    icon: CheckCircle,
+    color: "text-info",
+    bgColor: "bg-info/20"
+  },
+  {
+    id: 4,
+    type: "cancelled",
+    title: "Ride Cancelled",
+    message: "Previous driver cancelled",
+    time: "10 min ago",
+    icon: XCircle,
+    color: "text-destructive",
+    bgColor: "bg-destructive/20"
+  },
+];
+```
+
+### Notification types
+
+| Type | Icon | Color token | Meaning |
+|---|---|---|---|
+| `arrived` | `Car` | `text-success` | Driver is on location |
+| `approaching` | `Clock` | `text-primary` | Driver is nearby (ETA shown) |
+| `accepted` | `CheckCircle` | `text-info` | Ride request confirmed |
+| `cancelled` | `XCircle` | `text-destructive` | Ride or driver cancelled |
+
+<Note>
+  The color coding lets the rider distinguish event severity at a glance — green for safe/positive, destructive red for cancellations — without reading the text. This satisfies Nielsen heuristic 6 on a display where legibility is constrained.
+</Note>
+
+### Card-list UX pattern
+
+Cards animate in sequentially with a 50 ms staggered delay (`animationDelay: ${index * 0.05}s`), drawing attention to the newest item at the top. A **Clear all** button appears at the bottom of the screen.
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the back button (top-left chevron) is tapped. In `SmartWatchApp` this returns to the `settings` screen.
+</ParamField>
+
+---
+
+## HistoryScreen
+
+`HistoryScreen` lists the rider's past trips as tappable rows. Each row shows the destination name and elapsed time. A persistent **Tap to rebook** hint at the bottom reinforces the quick-rebook affordance — applying Nielsen heuristic 7 (flexibility and efficiency of use).
+
+```tsx HistoryScreen.tsx
+interface HistoryScreenProps {
+  onBack: () => void;
+}
+```
+
+### Ride row structure
+
+Each row is a `<button>` element, making the entire row tappable for a future rebook action. It contains:
+
+- A circular `MapPin` avatar (primary color)
+- **Destination name** — truncated if it exceeds available width
+- **Elapsed time** — relative label (e.g., "2h ago", "Yesterday")
+
+```tsx HistoryScreen.tsx
+const rides = [
+  { destination: "Airport", time: "2h ago" },
+  { destination: "Mall", time: "Yesterday" },
+  { destination: "Home", time: "2 days ago" },
+];
+```
+
+Rows animate in with a 100 ms stagger (`animationDelay: ${index * 0.1}s`).
+
+<Tip>
+  The rebook interaction is visually implied by the button affordance and the "Tap to rebook" hint, but the handler is not yet wired in the prototype. Connect an `onRebook(destination: string)` prop to complete the flow.
+</Tip>
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the back button is tapped. In `SmartWatchApp` this returns to the `request` screen.
+</ParamField>
+
+---
+
+## Card-list pattern: recognition over recall
+
+Both screens apply the same structural pattern:
+
+1. **Icon badge** — color-coded shape that conveys meaning before text is read
+2. **Primary label** — concise title (≤ 3 words) for the event or destination
+3. **Secondary detail** — message or elapsed time in muted text
+4. **Staggered entry animation** — visual sequence that guides the eye to the most relevant item
+
+This pattern is preferred over plain text lists on small displays because it reduces cognitive load: the rider scans shapes and colors first, then reads only what is relevant.

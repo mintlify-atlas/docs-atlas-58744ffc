@@ -1,0 +1,139 @@
+---
+title: "Car type & destination"
+description: "Select a ride tier and choose or edit your drop-off location before confirming a ride."
+---
+
+Two screens work together to configure a ride before the matching phase begins: the car type screen lets users pick a service tier, and the destination screen lets users choose a drop-off from saved or recent places.
+
+## Flow
+
+<Steps>
+  <Step title="Tap 'Request Ride'">
+    From the request ride screen the user taps the central button, which pushes the car type screen.
+  </Step>
+  <Step title="Select a car type">
+    The user picks Economy, Comfort, or Premium. This immediately starts driver matching.
+  </Step>
+  <Step title="Optionally edit destination first">
+    Before requesting, the user can tap the destination row on the request screen to open the destination screen and select a different drop-off. Selecting a destination returns the user to the request screen.
+  </Step>
+</Steps>
+
+---
+
+## CarTypeScreen
+
+Displays three ride tier options in a scrollable list. Each option shows an icon, label, estimated ETA, and estimated price.
+
+### Car type options
+
+| Tier | Icon | Price | ETA |
+|---|---|---|---|
+| Economy | Car | ~15 SAR | 3 min |
+| Comfort | Sparkles | ~22 SAR | 5 min |
+| Premium | Crown | ~35 SAR | 7 min |
+
+<Tip>
+Prices shown are estimates. A disclaimer "Prices are estimates" is rendered at the bottom of the screen.
+</Tip>
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the user taps the back chevron in the header. Returns to the request ride screen.
+</ParamField>
+
+<ParamField path="onSelectCarType" type="(type: string) => void" required>
+  Called with the selected tier ID (`"economy"`, `"comfort"`, or `"premium"`) when the user taps an option. Triggers driver matching in `SmartWatchApp`.
+</ParamField>
+
+### Component interface
+
+```typescript
+interface CarTypeScreenProps {
+  onBack: () => void;
+  onSelectCarType: (type: string) => void;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "carType":
+  return (
+    <CarTypeScreen
+      onBack={handleBackToRequest}
+      onSelectCarType={handleSelectCarType}
+    />
+  );
+```
+
+```typescript
+const handleSelectCarType = (type: string) => {
+  setCurrentScreen("matching");
+  toast({ title: "Finding driver...", description: `Looking for nearest ${type} driver` });
+};
+```
+
+---
+
+## DestinationScreen
+
+Displays a curated list of drop-off options split into two sections: **Saved** places (Home, Work) and **Recent** places (Airport, Riyadh Park). Selecting any destination sets it as the active drop-off and returns the user to the request ride screen.
+
+<Note>
+Complex destination searches are not available on the watch. The hint "Edit on phone for more options" is shown at the bottom.
+</Note>
+
+### Saved places
+
+| Label | Address |
+|---|---|
+| Home | Al Malqa District |
+| Work | CCIS Building, KSU |
+
+### Recent places
+
+| Label | Address |
+|---|---|
+| Airport | King Khalid International |
+| Riyadh Park | Northern Ring Road |
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the user taps the back chevron. Returns to the request ride screen without changing the destination.
+</ParamField>
+
+<ParamField path="onSelectDestination" type="(destination: string) => void" required>
+  Called with the address string of the chosen place. The parent stores this as the active destination and navigates back to the request screen.
+</ParamField>
+
+### Component interface
+
+```typescript
+interface DestinationScreenProps {
+  onBack: () => void;
+  onSelectDestination: (destination: string) => void;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "destination":
+  return (
+    <DestinationScreen
+      onBack={handleBackToRequest}
+      onSelectDestination={handleSelectDestination}
+    />
+  );
+```
+
+```typescript
+const handleSelectDestination = (dest: string) => {
+  setDestination(dest);
+  setCurrentScreen("request");
+  toast({ title: "Destination set", description: dest });
+};
+```

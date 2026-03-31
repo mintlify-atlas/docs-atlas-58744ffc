@@ -1,0 +1,149 @@
+---
+title: "Project structure"
+description: "How screens, components, types, and hooks are organized in the SmartRide Watch codebase."
+---
+
+The codebase is a standard Vite + React project. All application code lives under `src/`, with watch-specific logic isolated in `src/components/watch/`.
+
+## Directory tree
+
+```
+src/
+├── main.tsx                    # App entry point
+├── App.tsx                     # Router setup (React Router v6)
+├── index.css                   # Global styles and design tokens
+├── components/
+│   ├── SmartWatchApp.tsx        # Root state machine — manages all screen transitions
+│   ├── NavLink.tsx              # Shared navigation link component
+│   ├── watch/
+│   │   ├── WatchFrame.tsx       # 320×320px circular watch bezel
+│   │   ├── CircularProgress.tsx # SVG progress ring used by matching/tracking screens
+│   │   └── screens/            # 20 individual screen components
+│   └── ui/                     # shadcn/ui primitives (Radix UI)
+├── hooks/
+│   ├── use-toast.ts            # Toast notification hook
+│   └── use-mobile.tsx          # Viewport detection hook
+├── pages/
+│   ├── Index.tsx               # Route "/" — renders SmartWatchApp
+│   └── NotFound.tsx            # Route "*" — 404 page
+├── types/
+│   └── driver.ts               # DriverInfo and TripInfo interfaces + mock data
+└── lib/
+    └── utils.ts                # Tailwind class merge utility (cn)
+```
+
+## Key directories
+
+### `src/components/watch/`
+
+The watch frame and all screen components live here.
+
+- **`WatchFrame.tsx`** — renders the 320×320px circular bezel. All screens are mounted inside it as children, clipped to the circular safe area with `rounded-full overflow-hidden`.
+- **`CircularProgress.tsx`** — a reusable SVG ring used by the driver matching and tracking screens to show animated progress.
+- **`screens/`** — the 20 individual screen components. Each is a self-contained React component that receives callbacks for navigation.
+
+### `src/components/watch/screens/`
+
+Each file corresponds to one screen in the prototype. Screens receive `onBack`, `onNext`, and other navigation callbacks from `SmartWatchApp` — they have no routing logic of their own.
+
+| File | Screen | Purpose |
+|---|---|---|
+| `RequestRideScreen.tsx` | Home / Request Ride | Primary action screen with large request button, current pickup, and destination |
+| `CarTypeScreen.tsx` | Car Type | Select Economy, Comfort, or Premium via a scrollable list |
+| `DestinationScreen.tsx` | Destination | Choose from saved and recent destinations |
+| `DriverMatchingScreen.tsx` | Driver Matching | Animated progress ring while the app searches for a nearby driver |
+| `TrackingScreen.tsx` | Tracking (ETA) | Live countdown ETA with circular progress ring, cancel, and call-driver actions |
+| `ArrivingScreen.tsx` | Arriving Soon | Driver details and "Start ride" confirmation when the driver arrives |
+| `RideInProgressScreen.tsx` | In-Ride | Remaining time, trip progress bar, destination label, and share action |
+| `CancelConfirmScreen.tsx` | Cancel Ride | Confirmation dialog to prevent accidental ride cancellation |
+| `RideCompletedScreen.tsx` | Ride Completed | Arrival confirmation with option to request a new ride |
+| `RatingScreen.tsx` | Rating | 5-star rating with quick thumbs-up / thumbs-down feedback after a trip |
+| `NotificationsScreen.tsx` | Notifications Center | Card list of ride update notifications |
+| `HistoryScreen.tsx` | History | Past rides list with quick rebook hint |
+| `ProfileScreen.tsx` | Profile | Rider name, payment method, and saved addresses |
+| `SettingsScreen.tsx` | Settings | Entry points to Profile, Notifications, and Help |
+| `NoDriversScreen.tsx` | No Drivers | Error recovery screen with retry guidance when no drivers are available |
+| `HelpScreen.tsx` | Help | In-app help and support options |
+| `DriverCallingScreen.tsx` | Calling Driver | Accept/decline interface when the driver initiates a call |
+| `SOSScreen.tsx` | Emergency (SOS) | 3-second countdown before placing an emergency call, with cancel |
+| `ScheduleScreen.tsx` | Schedule | Pick-up time selector for scheduling a future ride |
+| `PickupEditorScreen.tsx` | Pickup Editor | Edit the pickup location using saved places or nearby suggestions |
+
+### `src/types/`
+
+Contains TypeScript interfaces shared across the app.
+
+```typescript
+export interface DriverInfo {
+  id: string;
+  name: string;
+  rating: number;
+  carModel: string;
+  carColor: string;
+  plateNumber: string;
+  photoUrl?: string;
+}
+
+export interface TripInfo {
+  id: string;
+  pickup: string;
+  destination: string;
+  carType: "economy" | "comfort" | "premium";
+  estimatedFare: string;
+  distance: string;
+  duration: number; // in minutes
+  driver: DriverInfo;
+}
+```
+
+The file also exports `mockDriver` and `mockTrip` constants used throughout the prototype to simulate a real trip.
+
+### `src/hooks/`
+
+Two custom hooks:
+
+- **`use-toast.ts`** — wraps the Radix UI toast primitive. Used in `SmartWatchApp` to show feedback toasts ("Driver found!", "Ride cancelled", etc.).
+- **`use-mobile.tsx`** — detects whether the viewport is below 768px, used to adapt layout when viewing on a small screen.
+
+### `src/pages/`
+
+Two route files:
+
+- **`Index.tsx`** — renders `<SmartWatchApp />` at the root route `/`.
+- **`NotFound.tsx`** — 404 fallback rendered for any unmatched route.
+
+## The SmartWatchApp state machine
+
+`SmartWatchApp.tsx` is the single source of truth for which screen is displayed. It holds a `currentScreen` state typed as a union of all 16 wired screen identifiers:
+
+```typescript
+type Screen =
+  | "request"
+  | "carType"
+  | "destination"
+  | "matching"
+  | "tracking"
+  | "arriving"
+  | "inProgress"
+  | "cancelConfirm"
+  | "completed"
+  | "settings"
+  | "history"
+  | "noDrivers"
+  | "help"
+  | "profile"
+  | "notifications"
+  | "driverCalling";
+```
+
+<Note>
+  `SOSScreen`, `RatingScreen`, `ScheduleScreen`, and `PickupEditorScreen` exist in `src/components/watch/screens/` but are not yet wired into the `SmartWatchApp` state machine. They can be integrated by adding their identifiers to the `Screen` union and adding cases to `renderScreen()`.
+</Note>
+
+Three `useEffect` hooks simulate the animated ride lifecycle:
+
+- **Matching simulation** — advances `matchingProgress` from 0 → 100 while `currentScreen === "matching"`, then auto-transitions to `"tracking"`.
+- **Tracking simulation** — advances `trackingProgress` and decrements the `eta` countdown while `currentScreen === "tracking"`, then auto-transitions to `"arriving"`.
+- **In-ride simulation** — advances `rideProgress` and decrements `remainingTime` while `currentScreen === "inProgress"`, then auto-transitions to `"completed"`.
+
+All screen transitions happen via callbacks passed as props — screens never call `setCurrentScreen` directly.

@@ -1,0 +1,206 @@
+---
+title: "Error recovery"
+description: "Reference for NoDriversScreen, DriverCallingScreen, and SOSScreen — the screens that handle unavailability, in-ride communication, and emergencies."
+---
+
+These three screens handle off-happy-path states: no driver supply, an incoming call from the driver, and safety emergencies. Each applies specific Nielsen heuristics to ensure the rider can recognize the situation and take a clear next step.
+
+<CardGroup cols={3}>
+  <Card title="NoDriversScreen" icon="triangle-alert">
+    Shown when the match request finds no available drivers
+  </Card>
+  <Card title="DriverCallingScreen" icon="phone-incoming">
+    Full-screen incoming-call UI shown when the driver calls during tracking
+  </Card>
+  <Card title="SOSScreen" icon="shield-alert">
+    Emergency screen with a countdown-gated SOS button and trip-sharing option
+  </Card>
+</CardGroup>
+
+---
+
+## NoDriversScreen
+
+`NoDriversScreen` is shown when the app cannot match the rider to a driver. It presents a clear error state with an actionable retry path and an auto-retry countdown — satisfying Nielsen heuristics 5 (error prevention), 9 (help users recover from errors), and 1 (visibility of system status).
+
+### How the app navigates here
+
+In `SmartWatchApp`, the `noDrivers` screen is registered as a valid `Screen` type. It can be reached by calling `setCurrentScreen("noDrivers")` — for example, if the driver-matching simulation fails to find a match before timing out.
+
+```tsx SmartWatchApp.tsx
+case "noDrivers":
+  return <NoDriversScreen onRetry={handleRequestRide} />;
+```
+
+`handleRequestRide` maps to `setCurrentScreen("carType")`, restarting the ride request flow from car-type selection.
+
+### What the screen shows
+
+<AccordionGroup>
+  <Accordion title="Error state">
+    A large `AlertCircle` icon on a warning-colored badge communicates the problem visually. The headline reads "No Drivers Available" and the subtext reads "All drivers are busy right now. Please try again shortly." — plain language that tells the rider what happened and what to expect.
+  </Accordion>
+  <Accordion title="Retry action">
+    A primary-styled **Retry** button with a `RefreshCw` icon gives the rider a single, obvious recovery action. Tapping it calls `onRetry`.
+  </Accordion>
+  <Accordion title="Auto-retry indicator">
+    An animated pulsing dot with the label "Auto-retry in 30s" communicates that the system is acting on the rider's behalf without requiring input (heuristic 1: visibility of system status).
+  </Accordion>
+</AccordionGroup>
+
+```tsx NoDriversScreen.tsx
+// Heuristic 9: Help users recognize, diagnose, recover from errors
+// Heuristic 5: Error prevention - Offer alternatives
+
+const NoDriversScreen = ({ onRetry }: NoDriversScreenProps) => { ... };
+```
+
+### Props
+
+<ParamField path="onRetry" type="() => void" required>
+  Called when the **Retry** button is tapped. In `SmartWatchApp` this calls `handleRequestRide`, navigating to the `carType` screen.
+</ParamField>
+
+### Heuristics applied
+
+| Heuristic | Application |
+|---|---|
+| **1 — Visibility of system status** | Pulsing auto-retry indicator shows the system is actively searching |
+| **5 — Error prevention** | Suggestions section guides the rider toward a known-good action |
+| **9 — Help recognize and recover from errors** | Plain-language error message with a direct retry CTA |
+
+---
+
+## DriverCallingScreen
+
+`DriverCallingScreen` is a full-screen incoming-call UI displayed when the driver calls the rider during the tracking phase. It mirrors a standard phone call interface so the interaction is immediately familiar.
+
+### How the app navigates here
+
+During the tracking phase, `TrackingScreen` exposes an `onContactDriver` handler. In `SmartWatchApp`, this calls `handleContactDriver`, which navigates to `driverCalling`:
+
+```tsx SmartWatchApp.tsx
+const handleContactDriver = () => setCurrentScreen("driverCalling");
+
+case "driverCalling":
+  return (
+    <DriverCallingScreen
+      driverName={driver.name}
+      onAccept={handleAcceptCall}
+      onDecline={handleDeclineCall}
+    />
+  );
+```
+
+After the rider responds, both handlers return to the `tracking` screen:
+
+```tsx SmartWatchApp.tsx
+const handleAcceptCall = () => {
+  toast({ title: "Call connected", description: "Redirecting to phone..." });
+  setCurrentScreen("tracking");
+};
+const handleDeclineCall = () => {
+  toast({ title: "Call declined" });
+  setCurrentScreen("tracking");
+};
+```
+
+### What the screen shows
+
+The screen centers on a pulsing avatar (the driver's name and "Your driver is calling" label) flanked by two large action buttons: a red **Decline** and a green **Accept**. A footer hint reads "Answer on your phone", indicating the audio route.
+
+```tsx DriverCallingScreen.tsx
+interface DriverCallingScreenProps {
+  driverName: string;
+  onAccept: () => void;
+  onDecline: () => void;
+}
+```
+
+### Props
+
+<ParamField path="driverName" type="string" required>
+  The driver's display name, shown as the caller identity. Sourced from `DriverInfo.name` in `mockDriver`.
+</ParamField>
+
+<ParamField path="onAccept" type="() => void" required>
+  Called when the green **Accept** button is tapped. In `SmartWatchApp` this shows a toast and returns to the `tracking` screen.
+</ParamField>
+
+<ParamField path="onDecline" type="() => void" required>
+  Called when the red **Decline** button is tapped. In `SmartWatchApp` this shows a toast and returns to the `tracking` screen.
+</ParamField>
+
+<Note>
+  The `DriverInfo` type that supplies `driverName` is defined in `src/types/driver.ts`. The prototype uses `mockDriver.name` ("Ahmed K.") for all sessions.
+</Note>
+
+---
+
+## SOSScreen
+
+`SOSScreen` is the emergency safety screen. It uses a **3-second countdown** before placing an emergency call, giving the rider a window to cancel an accidental press — directly applying Nielsen heuristic 5 (error prevention) and heuristic 3 (user control and freedom).
+
+### How the app navigates here
+
+`SOSScreen` is not yet wired into the main `renderScreen` switch in the current prototype. It is registered as a component and can be reached by calling `setCurrentScreen("sos")` once a `"sos"` case is added. The screen's `onBack` handler would return to the previous context (typically `tracking` or `inProgress`).
+
+<Warning>
+  The `sos` screen identifier does not appear in the `Screen` type union in `SmartWatchApp.tsx` at this time. Add `| "sos"` to the `Screen` type and a corresponding `case "sos":` block before rendering this screen in production.
+</Warning>
+
+### Two modes
+
+`SOSScreen` maintains a `countdown` state that switches the view between normal mode and countdown mode.
+
+<AccordionGroup>
+  <Accordion title="Normal mode (countdown === null)">
+    Displays:
+    - An "For emergencies only" warning badge (amber, `AlertTriangle` icon)
+    - A large red **SOS** button (96×96 dp)
+    - Two secondary actions: **Share Trip** (green `Shield` icon) and **Call Driver** (teal `Phone` icon)
+
+    Tapping the SOS button calls `handleSOS`, setting `countdown` to `3`.
+  </Accordion>
+  <Accordion title="Countdown mode (countdown > 0)">
+    Replaces the SOS button with a large animated countdown number (3 → 2 → 1 → 0). A **Cancel** button is prominently displayed below it.
+
+    When `countdown` reaches `0`, `onEmergencyCall` is invoked automatically via `useEffect`.
+
+    ```tsx SOSScreen.tsx
+    useEffect(() => {
+      if (countdown !== null && countdown > 0) {
+        const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+        return () => clearTimeout(timer);
+      } else if (countdown === 0) {
+        onEmergencyCall();
+      }
+    }, [countdown, onEmergencyCall]);
+    ```
+
+    Tapping **Cancel** calls `handleCancel`, setting `countdown` back to `null` and restoring normal mode.
+  </Accordion>
+</AccordionGroup>
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the back button (top-left chevron) is tapped. Returns the rider to the previous screen.
+</ParamField>
+
+<ParamField path="onEmergencyCall" type="() => void" required>
+  Called automatically when the countdown reaches zero. Should trigger the device emergency call flow.
+</ParamField>
+
+### Heuristics applied
+
+| Heuristic | Application |
+|---|---|
+| **3 — User control and freedom** | Cancel button aborts the countdown at any time |
+| **5 — Error prevention** | 3-second countdown gate prevents accidental SOS dispatch |
+| **9 — Help recognize and recover** | "For emergencies only" warning sets expectations before action |
+| **10 — Help and documentation** | **Call Driver** and **Share Trip** offer lower-stakes alternatives to a full emergency call |
+
+<Tip>
+  The **Share Trip** option (green `Shield` icon) lets the rider share their live location with a trusted contact without triggering emergency services — a useful intermediate action that reduces unnecessary escalations.
+</Tip>

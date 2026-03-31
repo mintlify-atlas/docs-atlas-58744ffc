@@ -1,0 +1,198 @@
+---
+title: "Tracking & arriving"
+description: "Real-time driver approach tracking with ETA countdown, followed by the arrival confirmation screen."
+---
+
+After a driver is matched, the flow moves through two screens: **TrackingScreen** shows the driver approaching with a live ETA countdown and progress ring, and **ArrivingScreen** confirms the driver has arrived and prompts the user to start the ride.
+
+---
+
+## DriverInfo type
+
+Both screens reference the `DriverInfo` interface defined in `src/types/driver.ts`:
+
+```typescript
+export interface DriverInfo {
+  id: string;
+  name: string;
+  rating: number;
+  carModel: string;
+  carColor: string;
+  plateNumber: string;
+  photoUrl?: string;
+}
+```
+
+The prototype uses a mock driver object:
+
+```typescript
+export const mockDriver: DriverInfo = {
+  id: "driver-001",
+  name: "Ahmed K.",
+  rating: 4.8,
+  carModel: "Toyota Camry",
+  carColor: "White",
+  plateNumber: "ABC 1234",
+};
+```
+
+---
+
+## TrackingScreen
+
+Shows the driver approaching in real time. The `CircularProgress` ring (200 px) fills as the driver gets closer, while the ETA countdown decrements.
+
+### Layout
+
+Inside the progress ring:
+
+- Driver avatar circle with a car icon
+- Driver name, car model, and license plate (from `DriverInfo`)
+- Live ETA in minutes
+
+Below the ring:
+
+- "Cancel Ride" button (opens cancel confirmation)
+- Phone icon button (opens the driver calling screen)
+
+### Tracking simulation
+
+The simulation fires when `currentScreen` becomes `"tracking"`. It resets `trackingProgress` to `0` and `eta` to `5`, then increments tracking progress by **2 % every 200 ms** while decrementing the ETA by 0.1 min each tick.
+
+```typescript
+// Driver tracking simulation — SmartWatchApp.tsx
+useEffect(() => {
+  if (currentScreen === "tracking") {
+    setTrackingProgress(0);
+    setEta(5);
+    const interval = setInterval(() => {
+      setTrackingProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          toast({ title: "Driver arrived!", description: "Your driver is waiting outside" });
+          setTimeout(() => setCurrentScreen("arriving"), 500);
+          return 100;
+        }
+        return prev + 2;
+      });
+      setEta((prev) => Math.max(1, prev - 0.1));
+    }, 200);
+    return () => clearInterval(interval);
+  }
+}, [currentScreen]);
+```
+
+<Info>
+At 2 % per 200 ms the ring completes in approximately **10 seconds** (50 steps × 200 ms). The ETA passed to the component is `Math.ceil(eta)`, so it displays whole minutes.
+</Info>
+
+When progress reaches 100 %:
+1. A "Driver arrived!" toast appears.
+2. After 500 ms, `currentScreen` transitions to `"arriving"`.
+
+### Props
+
+<ParamField path="eta" type="number" required>
+  Remaining time in whole minutes until the driver arrives. Derived from `Math.ceil(eta)` in `SmartWatchApp`.
+</ParamField>
+
+<ParamField path="progress" type="number" required>
+  Tracking progress from `0` to `100`. Drives the `CircularProgress` ring fill.
+</ParamField>
+
+<ParamField path="driver" type="DriverInfo" default="mockDriver">
+  Driver details to display inside the ring. Defaults to `{ id: '1', name: 'Ahmed K.', rating: 4.8, carModel: 'Toyota Camry', carColor: 'White', plateNumber: 'ABC 1234' }`.
+</ParamField>
+
+<ParamField path="onCancel" type="() => void" required>
+  Called when the user taps "Cancel Ride". Navigates to the cancel confirmation screen.
+</ParamField>
+
+<ParamField path="onContactDriver" type="() => void">
+  Called when the user taps the phone icon. Navigates to the driver calling screen.
+</ParamField>
+
+### Component interface
+
+```typescript
+interface TrackingScreenProps {
+  eta: number;
+  onCancel: () => void;
+  onContactDriver?: () => void;
+  progress: number;
+  driver?: DriverInfo;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "tracking":
+  return (
+    <TrackingScreen
+      eta={Math.ceil(eta)}
+      onCancel={handleCancel}
+      onContactDriver={handleContactDriver}
+      progress={trackingProgress}
+      driver={driver}
+    />
+  );
+```
+
+---
+
+## ArrivingScreen
+
+Shown when the driver reaches the pickup location. Displays a success-colored car icon, the driver's details, and a "Start Ride" CTA that the user taps to begin the in-progress phase.
+
+### Layout
+
+- Large success-green circular icon with a car symbol
+- "Arriving Now" headline
+- Driver name, car model and colour, and license plate
+- Contextual hint: "Look for your driver outside"
+- "Start Ride" button
+
+<Tip>
+The driver details on this screen are currently hardcoded to the mock driver values (`Ahmed K. · Toyota Camry · White · ABC 1234`). In a production build, pass `DriverInfo` as a prop.
+</Tip>
+
+### Props
+
+<ParamField path="onContinue" type="() => void" required>
+  Called when the user taps "Start Ride". Transitions to the in-ride screen.
+</ParamField>
+
+### Component interface
+
+```typescript
+interface ArrivingScreenProps {
+  onContinue: () => void;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "arriving":
+  return <ArrivingScreen onContinue={() => setCurrentScreen("inProgress")} />;
+```
+
+---
+
+## Screen flow
+
+<Steps>
+  <Step title="Driver matched">
+    After matching completes, `currentScreen` becomes `"tracking"` and the tracking simulation starts.
+  </Step>
+  <Step title="Progress ring fills">
+    The ring increments 2 % every 200 ms while the ETA counts down from 5 minutes.
+  </Step>
+  <Step title="Driver arrives">
+    At 100 %, a "Driver arrived!" toast fires and the screen transitions to `"arriving"` after 500 ms.
+  </Step>
+  <Step title="User starts the ride">
+    On the arriving screen, the user taps "Start Ride" to move to `"inProgress"`.
+  </Step>
+</Steps>

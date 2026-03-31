@@ -1,0 +1,120 @@
+---
+title: "WatchFrame component"
+description: "The root layout wrapper that renders every screen inside the SmartRide Watch's circular bezel."
+---
+
+`WatchFrame` is the outermost shell of the SmartRide Watch UI. Every screen is passed as `children` and rendered inside the circular bezel. The component owns the physical watch appearance — gradient casing, layered shadows, and the inset screen viewport — so individual screens never need to re-implement those details.
+
+## Props
+
+<ParamField body="children" type="ReactNode" required>
+  The screen content to display inside the watch. Rendered inside a centered flex container that fills the safe inner area.
+</ParamField>
+
+## Source
+
+```tsx
+import { ReactNode } from "react";
+
+interface WatchFrameProps {
+  children: ReactNode;
+}
+
+const WatchFrame = ({ children }: WatchFrameProps) => {
+  return (
+    <div className="watch-frame w-[320px] h-[320px] relative">
+      <div className="watch-screen absolute inset-3 rounded-full overflow-hidden">
+        <div className="w-full h-full flex flex-col items-center justify-center p-6">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default WatchFrame;
+```
+
+## Usage
+
+`SmartWatchApp` renders the entire screen router through a single `WatchFrame`:
+
+```tsx
+<WatchFrame>{renderScreen()}</WatchFrame>
+```
+
+`renderScreen()` returns the active screen component based on the current `Screen` state value. Because `WatchFrame` wraps all screens uniformly, switching screens never triggers a re-mount of the frame itself.
+
+## CSS
+
+The visual appearance is driven by two component-layer classes defined in `src/index.css`.
+
+### `.watch-frame`
+
+The 320×320 px outer bezel ring.
+
+```css
+.watch-frame {
+  @apply relative rounded-full overflow-hidden;
+  background: linear-gradient(145deg, hsl(var(--watch-bezel)), hsl(220 18% 8%));
+  box-shadow:
+    0 0 0 4px hsl(220 15% 12%),
+    0 0 0 6px hsl(220 15% 8%),
+    0 20px 60px -10px rgba(0, 0, 0, 0.7),
+    inset 0 2px 4px rgba(255, 255, 255, 0.05);
+}
+```
+
+The four-layer `box-shadow` stack simulates a machined watch case:
+
+| Layer | Effect |
+|---|---|
+| `0 0 0 4px hsl(220 15% 12%)` | Thin dark ring just outside the bezel |
+| `0 0 0 6px hsl(220 15% 8%)` | Deeper outer lip |
+| `0 20px 60px -10px rgba(0,0,0,0.7)` | Soft ambient drop shadow |
+| `inset 0 2px 4px rgba(255,255,255,0.05)` | Subtle top-edge highlight for depth |
+
+### `.watch-screen`
+
+The inner display surface, inset 3 px from the bezel on all sides.
+
+```css
+.watch-screen {
+  @apply absolute inset-3 rounded-full overflow-hidden;
+  background: radial-gradient(ellipse at 30% 20%, hsl(220 20% 12%), hsl(var(--watch-bg)));
+}
+```
+
+`inset-3` (12 px) creates the visible bezel gap between the glass and the casing. The radial gradient mimics an off-center light source, giving the screen a curved-glass appearance even though it is flat.
+
+## Design tokens
+
+These CSS custom properties drive both classes above and are defined under `:root` in `src/index.css`.
+
+| Token | HSL value | Role |
+|---|---|---|
+| `--watch-bg` | `220 20% 8%` | Near-black base for the screen background |
+| `--watch-bezel` | `220 18% 15%` | Mid-dark grey used as the gradient start for the bezel |
+| `--watch-glow` | `174 100% 37%` | Teal accent; used elsewhere for the primary glow effect |
+
+<Note>
+  `--watch-glow` is not applied directly inside `WatchFrame` itself, but it is available to child screens that need to echo the brand teal (for example, the `location-dot` pulse animation).
+</Note>
+
+## Circular safe area
+
+The combination of `rounded-full overflow-hidden` on `.watch-screen` and the `p-6` padding on the inner flex container defines the **circular safe area** — the region where content is guaranteed not to clip against the round display edge.
+
+```
+320px total
+├── 3px  inset (bezel gap) ─────────── left / right / top / bottom
+└── 314px .watch-screen diameter
+    └── 24px padding (p-6) ─────────── each side
+        └── ~266px usable diameter
+```
+
+<Tip>
+  For content positioned near the edge — such as icon buttons or status indicators — account for the circular clip. A rectangle that fits within 266 × 266 px centered on the screen will never be cut off.
+</Tip>
+
+All built-in screens use `flex-col items-center justify-center` inside `WatchFrame`, which keeps content centered and avoids the clipped corners automatically.

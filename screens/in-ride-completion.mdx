@@ -1,0 +1,223 @@
+---
+title: "In-ride & completion"
+description: "The active ride screen with progress and share action, the arrival confirmation, and the cancel confirmation modal."
+---
+
+The final phase of the ride flow covers three screens: **RideInProgressScreen** tracks the journey to the destination, **RideCompletedScreen** confirms arrival, and **CancelConfirmScreen** provides a destructive-action guard that is reachable from both the matching and tracking screens.
+
+---
+
+## RideInProgressScreen
+
+Displayed after the user taps "Start Ride" on the arriving screen. Shows a countdown timer, a horizontal progress bar, the destination label, and a share action.
+
+### Layout
+
+- "Ride in Progress" label (primary color, top)
+- Large remaining-time counter with "min" suffix and "to destination" sub-label
+- Horizontal progress bar (160 px wide) filled by `progress`
+- Destination label with a map-pin icon
+- "Share Trip" primary button
+
+### In-progress simulation
+
+The simulation fires when `currentScreen` becomes `"inProgress"`. It resets `rideProgress` to `0` and `remainingTime` to `12`, then increments progress by **1 % every 100 ms** and decrements `remainingTime` by 0.12 min each tick.
+
+```typescript
+// Ride in-progress simulation — SmartWatchApp.tsx
+useEffect(() => {
+  if (currentScreen === "inProgress") {
+    setRideProgress(0);
+    setRemainingTime(12);
+    const interval = setInterval(() => {
+      setRideProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => setCurrentScreen("completed"), 500);
+          return 100;
+        }
+        return prev + 1;
+      });
+      setRemainingTime((prev) => Math.max(0, prev - 0.12));
+    }, 100);
+    return () => clearInterval(interval);
+  }
+}, [currentScreen]);
+```
+
+<Info>
+At 1 % per 100 ms the simulation runs for **10 seconds** (100 steps × 100 ms). `remainingTime` decrements by 0.12 min per tick and is displayed as `Math.ceil(remainingTime)` so users see whole minutes.
+</Info>
+
+When progress reaches 100 %:
+1. The interval is cleared.
+2. After 500 ms, `currentScreen` transitions to `"completed"`.
+
+### Props
+
+<ParamField path="remainingTime" type="number" required>
+  Minutes remaining until arrival, displayed as a whole number. Derived from `Math.ceil(remainingTime)` in `SmartWatchApp`.
+</ParamField>
+
+<ParamField path="progress" type="number" required>
+  Ride completion percentage from `0` to `100`. Drives the width of the horizontal progress bar.
+</ParamField>
+
+<ParamField path="destination" type="string" required>
+  The destination label shown below the progress bar.
+</ParamField>
+
+<ParamField path="onShare" type="() => void" required>
+  Called when the user taps "Share Trip". In `SmartWatchApp`, this fires a toast: "Trip shared — Your trip details have been shared".
+</ParamField>
+
+### Component interface
+
+```typescript
+interface RideInProgressScreenProps {
+  remainingTime: number;
+  progress: number;
+  destination: string;
+  onShare: () => void;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "inProgress":
+  return (
+    <RideInProgressScreen
+      remainingTime={Math.ceil(remainingTime)}
+      progress={rideProgress}
+      destination={destination}
+      onShare={handleShare}
+    />
+  );
+```
+
+```typescript
+const handleShare = () =>
+  toast({ title: "Trip shared", description: "Your trip details have been shared" });
+```
+
+---
+
+## RideCompletedScreen
+
+Shown automatically when the in-progress simulation finishes. Confirms the user has reached their destination and offers a one-tap return to the request screen.
+
+### Layout
+
+- Success-green circle with a checkmark icon
+- "Arrived!" headline
+- "You've reached your destination" sub-label
+- "New Ride" primary button
+
+### Props
+
+<ParamField path="onNewRide" type="() => void" required>
+  Called when the user taps "New Ride". Resets `currentScreen` to `"request"`.
+</ParamField>
+
+### Component interface
+
+```typescript
+interface RideCompletedScreenProps {
+  onNewRide: () => void;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "completed":
+  return <RideCompletedScreen onNewRide={handleNewRide} />;
+```
+
+```typescript
+const handleNewRide = () => setCurrentScreen("request");
+```
+
+---
+
+## CancelConfirmScreen
+
+A confirmation guard shown when the user taps "Cancel Ride" from either the driver matching screen or the tracking screen. Presents a destructive "Yes, Cancel" button and a safe "Back" button to return without cancelling.
+
+<Note>
+This screen is not part of the main linear flow — it is an interruption reachable from `"matching"` and `"tracking"`. The `previousScreen` state in `SmartWatchApp` stores the originating screen so that "Back" can return the user correctly.
+</Note>
+
+### Layout
+
+- Warning icon (destructive-red circle with a triangle alert)
+- "Cancel Ride?" title
+- Warning text: "Your driver may be on the way."
+- "Yes, Cancel" danger button (full width)
+- "Back" secondary button (full width)
+
+### Props
+
+<ParamField path="onConfirm" type="() => void" required>
+  Called when the user taps "Yes, Cancel". Cancels the ride, resets to the request screen, and shows a "Ride cancelled" toast.
+</ParamField>
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the user taps "Back". Returns to `previousScreen` (the screen from which cancel was triggered).
+</ParamField>
+
+### Component interface
+
+```typescript
+interface CancelConfirmScreenProps {
+  onConfirm: () => void;
+  onBack: () => void;
+}
+```
+
+### Usage in SmartWatchApp
+
+```tsx
+case "cancelConfirm":
+  return (
+    <CancelConfirmScreen
+      onConfirm={handleConfirmCancel}
+      onBack={handleBack}
+    />
+  );
+```
+
+```typescript
+// Records which screen triggered cancel so Back can return there
+const handleCancel = () => {
+  setPreviousScreen(currentScreen);
+  setCurrentScreen("cancelConfirm");
+};
+
+const handleConfirmCancel = () => {
+  setCurrentScreen("request");
+  toast({ title: "Ride cancelled", description: "Your ride has been cancelled" });
+};
+
+const handleBack = () => setCurrentScreen(previousScreen);
+```
+
+---
+
+## Screen flow
+
+<Steps>
+  <Step title="Driver arrives">
+    The tracking simulation completes and the arriving screen is shown. The user taps "Start Ride".
+  </Step>
+  <Step title="Ride in progress">
+    The in-progress simulation runs, counting down 12 minutes over 10 seconds and filling the progress bar.
+  </Step>
+  <Step title="Destination reached">
+    At 100 %, `currentScreen` automatically transitions to `"completed"` after 500 ms.
+  </Step>
+  <Step title="Start a new ride">
+    The user taps "New Ride" to return to the request screen and begin a new journey.
+  </Step>
+</Steps>

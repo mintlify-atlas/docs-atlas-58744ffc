@@ -1,0 +1,113 @@
+---
+title: "Driver matching"
+description: "Animated progress ring that simulates finding a nearby driver after a car type is selected."
+---
+
+The driver matching screen is shown immediately after the user selects a car type. It displays an animated circular progress ring that fills from 0 to 100 % while the app simulates locating a driver. When matching completes, the app automatically transitions to the tracking screen.
+
+## Layout
+
+A `CircularProgress` ring (200 px diameter) fills the screen center and contains:
+
+- A secondary-colored avatar circle with a car icon
+- Driver name (`Ahmed K.`)
+- Vehicle make and model (`Toyota Camry`)
+- License plate in monospace (`ABC 1234`)
+- ETA (`5 min`)
+
+A "Cancel Ride" button appears below the ring with a staggered entrance animation.
+
+## Matching simulation
+
+The simulation runs as a `useEffect` that fires whenever `currentScreen` becomes `"matching"`. It resets `matchingProgress` to `0`, then increments it by **5 % every 150 ms** until it reaches 100 %. At 100 %, a 500 ms delay fires before transitioning to the tracking screen.
+
+```typescript
+// Driver matching simulation — SmartWatchApp.tsx
+useEffect(() => {
+  if (currentScreen === "matching") {
+    setMatchingProgress(0);
+    const interval = setInterval(() => {
+      setMatchingProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            toast({ title: "Driver found!", description: `${driver.name} is on the way` });
+            setCurrentScreen("tracking");
+          }, 500);
+          return 100;
+        }
+        return prev + 5;
+      });
+    }, 150);
+    return () => clearInterval(interval);
+  }
+}, [currentScreen, driver.name]);
+```
+
+<Info>
+At 5 % per 150 ms the animation completes in approximately **3 seconds** (20 steps × 150 ms), followed by a 500 ms pause before the screen changes.
+</Info>
+
+## What happens at 100 %
+
+When `matchingProgress` reaches `100`:
+
+1. The interval is cleared.
+2. A toast notification appears: **"Driver found!"** with the driver's name.
+3. After 500 ms, `currentScreen` is set to `"tracking"`.
+
+The `onMatched` prop is wired to `() => setCurrentScreen("tracking")` in `SmartWatchApp`, but the transition is actually driven by the simulation's `setTimeout`, not by `onMatched` directly.
+
+## Props
+
+<ParamField path="progress" type="number" required>
+  Current matching progress as a value from `0` to `100`. Drives the `CircularProgress` ring fill. Provided by `matchingProgress` state in `SmartWatchApp`.
+</ParamField>
+
+<ParamField path="onCancel" type="() => void" required>
+  Called when the user taps "Cancel Ride". Saves the current screen as `previousScreen` and navigates to the cancel confirmation screen.
+</ParamField>
+
+<ParamField path="onMatched" type="() => void" required>
+  Callback for when a driver is matched. Defined as `() => setCurrentScreen("tracking")` in `SmartWatchApp`. Note: in the current prototype, the simulation's `setTimeout` handles the transition directly; `onMatched` serves as an escape hatch for manual or external triggers.
+</ParamField>
+
+## Component interface
+
+```typescript
+interface DriverMatchingScreenProps {
+  onCancel: () => void;
+  onMatched: () => void;
+  progress: number;
+}
+```
+
+## Usage in SmartWatchApp
+
+```tsx
+case "matching":
+  return (
+    <DriverMatchingScreen
+      onCancel={handleCancel}
+      onMatched={() => setCurrentScreen("tracking")}
+      progress={matchingProgress}
+    />
+  );
+```
+
+## Screen flow
+
+<Steps>
+  <Step title="Car type selected">
+    `handleSelectCarType` sets `currentScreen` to `"matching"` and shows a "Finding driver…" toast.
+  </Step>
+  <Step title="Progress ring animates">
+    The simulation increments `matchingProgress` by 5 % every 150 ms.
+  </Step>
+  <Step title="Matching complete">
+    At 100 %, a "Driver found!" toast appears and the screen transitions to tracking after 500 ms.
+  </Step>
+  <Step title="Cancel at any time">
+    Tapping "Cancel Ride" opens the cancel confirmation screen.
+  </Step>
+</Steps>

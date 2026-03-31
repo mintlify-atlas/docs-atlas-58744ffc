@@ -1,0 +1,75 @@
+{
+  "projectType": "frontend",
+  "projectName": "SmartRide Watch",
+  "projectDescription": "A WearOS prototype for glanceable, one-tap ride-hailing built with React, Vite, and Tailwind CSS, optimized for circular smartwatch displays.",
+  "theme": "willow",
+  "primaryColor": "#00BD9B",
+  "lightColor": null,
+  "darkColor": "#0D1117",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "project-structure"]
+          },
+          {
+            "group": "Ride Flow",
+            "pages": [
+              "screens/request-ride",
+              "screens/car-type-destination",
+              "screens/driver-matching",
+              "screens/tracking-arriving",
+              "screens/in-ride-completion"
+            ]
+          },
+          {
+            "group": "Utility Screens",
+            "pages": [
+              "screens/settings-profile",
+              "screens/notifications-history",
+              "screens/error-recovery"
+            ]
+          },
+          {
+            "group": "Components & Design",
+            "pages": [
+              "components/watch-frame",
+              "components/circular-progress",
+              "components/ux-principles"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "One-tap ride request optimized for wrist interaction with 44-48dp touch targets",
+    "Animated circular progress ring for driver matching and ETA tracking",
+    "Full ride lifecycle: request, car type, matching, tracking, in-ride, and completion",
+    "Glanceable UI with text-only ETA and minimal per-screen information",
+    "Cancel confirmation and error recovery flows for safe destructive actions",
+    "Utility screens: notifications, ride history, profile, settings, and help",
+    "WearOS-friendly circular safe area with round-display insets",
+    "Teal accent dark theme built with Tailwind CSS custom design tokens"
+  ],
+  "publicApiSurface": [
+    "SmartWatchApp — root component managing screen state and ride simulation",
+    "WatchFrame — circular watch bezel wrapper component",
+    "CircularProgress — SVG-based animated progress ring (props: progress, size, strokeWidth)",
+    "RequestRideScreen — home screen with one-tap ride request button",
+    "CarTypeScreen — economy/comfort/premium car type selection",
+    "DestinationScreen — saved and recent destination picker",
+    "DriverMatchingScreen — driver search with animated progress",
+    "TrackingScreen — live ETA countdown with driver info and contact",
+    "ArrivingScreen — driver arrival confirmation",
+    "RideInProgressScreen — in-ride progress bar and share action",
+    "CancelConfirmScreen — destructive action confirmation dialog",
+    "RideCompletedScreen — arrival confirmation with new-ride CTA",
+    "SettingsScreen / ProfileScreen / NotificationsScreen / HistoryScreen — utility screens",
+    "NoDriversScreen — error recovery with retry guidance",
+    "DriverInfo / TripInfo — TypeScript interfaces for driver and trip data"
+  ]
+}

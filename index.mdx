@@ -1,97 +1,66 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "SmartRide Watch"
+description: "A WearOS prototype for glanceable, one-tap ride-hailing — built with React, Vite, and Tailwind CSS, optimized for circular smartwatch displays."
 ---
 
-## Setting up
+SmartRide Watch is an interactive prototype demonstrating a complete ride-hailing experience designed specifically for WearOS and circular smartwatch displays. Built as an HCI research project (SWE 482), it showcases how complex user flows can be distilled into glanceable, wrist-optimized interactions.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Clone the repo and run the dev server in under two minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Project Structure" icon="folder-tree" href="/project-structure">
+    Understand how screens, components, and types are organized
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Ride Flow" icon="route" href="/screens/request-ride">
+    Walk through the full ride lifecycle from request to completion
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Components & Design" icon="palette" href="/components/watch-frame">
+    Explore the watch frame, progress ring, and UX principles
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What it demonstrates
 
-Everything you need to create world-class documentation.
+SmartRide Watch covers the complete ride-hailing lifecycle across 16 screens, all constrained to a 320×320px circular display:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="One-tap ride request" icon="hand-pointer">
+    Large 44–48dp primary button sized for wrist interaction, with voice command hint
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Animated driver matching" icon="loader">
+    Circular progress ring with real-time simulation advancing to driver assignment
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Live ETA tracking" icon="clock">
+    Text-only ETA countdown with progress ring — no maps needed on a tiny display
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Safe cancellation" icon="shield-check">
+    Confirmation dialogs prevent accidental ride cancellation
   </Card>
-</Columns>
+  <Card title="Notifications & history" icon="bell">
+    Card-list views optimized for recognition over recall
+  </Card>
+  <Card title="Error recovery" icon="rotate-right">
+    "No drivers" screen guides users back to a working state
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Tech stack
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+| Layer | Technology |
+|---|---|
+| Framework | React 18 + TypeScript |
+| Build tool | Vite |
+| Styling | Tailwind CSS + custom design tokens |
+| UI primitives | shadcn/ui (Radix UI) |
+| Routing | React Router v6 |
+| Icons | Lucide React |
+| Deployment | Vercel (auto-deploy on push to `master`) |
+
+## HCI principles
+
+Every screen is mapped to Nielsen's 10 Usability Heuristics, ensuring the prototype meets industry-standard UX criteria for visibility, efficiency, error prevention, and recoverability.
+
+<Note>
+  This is a front-end prototype with simulated ride data. No real backend, payments, or location services are connected.
+</Note>

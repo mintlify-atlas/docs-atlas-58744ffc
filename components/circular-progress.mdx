@@ -1,0 +1,191 @@
+---
+title: "CircularProgress component"
+description: "SVG-based animated progress ring used to visualize driver matching and ETA tracking on the watch display."
+---
+
+`CircularProgress` renders an SVG ring that fills clockwise as `progress` increases from 0 to 100. It is used on the Driver Matching and Tracking screens to give riders a continuous, glanceable sense of how far along a phase is. Any content passed as `children` is centered inside the ring, making it easy to overlay a driver card, ETA countdown, or icon.
+
+## Props
+
+<ParamField body="progress" type="number" required>
+  A value between `0` and `100` representing how complete the ring is. `0` shows only the track; `100` fills the ring entirely.
+</ParamField>
+
+<ParamField body="size" type="number" default="240">
+  The width and height of the SVG canvas in pixels. The ring is sized relative to this value, so changing `size` scales the whole component proportionally.
+</ParamField>
+
+<ParamField body="strokeWidth" type="number" default="6">
+  Thickness of both the track ring and the progress ring in pixels.
+</ParamField>
+
+<ParamField body="children" type="React.ReactNode">
+  Content centered inside the ring. Typically a driver card, ETA number, or status icon.
+</ParamField>
+
+## Source
+
+```tsx
+interface CircularProgressProps {
+  progress: number; // 0-100
+  size?: number;
+  strokeWidth?: number;
+  children?: React.ReactNode;
+}
+
+const CircularProgress = ({
+  progress,
+  size = 240,
+  strokeWidth = 6,
+  children
+}: CircularProgressProps) => {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = radius * 2 * Math.PI;
+  const offset = circumference - (progress / 100) * circumference;
+
+  return (
+    <div className="relative" style={{ width: size, height: size }}>
+      <svg
+        className="progress-ring absolute inset-0"
+        width={size}
+        height={size}
+      >
+        {/* Track */}
+        <circle
+          className="progress-ring-track"
+          strokeWidth={strokeWidth}
+          fill="transparent"
+          r={radius}
+          cx={size / 2}
+          cy={size / 2}
+        />
+        {/* Progress */}
+        <circle
+          className="progress-ring-fill"
+          strokeWidth={strokeWidth}
+          fill="transparent"
+          r={radius}
+          cx={size / 2}
+          cy={size / 2}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        {children}
+      </div>
+    </div>
+  );
+};
+
+export default CircularProgress;
+```
+
+## SVG math
+
+The ring is drawn using two overlapping `<circle>` elements. The track is always fully visible; the fill circle uses `strokeDasharray` and `strokeDashoffset` to reveal only the portion corresponding to `progress`.
+
+### Radius
+
+```ts
+const radius = (size - strokeWidth) / 2;
+```
+
+Subtracting `strokeWidth` before halving keeps the stroke entirely within the SVG canvas bounds. Without this, half the stroke would be clipped at the edges.
+
+### Circumference
+
+```ts
+const circumference = radius * 2 * Math.PI;
+```
+
+This is the full perimeter of the circle — the maximum `strokeDasharray` value, which represents 100% progress.
+
+### Offset
+
+```ts
+const offset = circumference - (progress / 100) * circumference;
+```
+
+`strokeDashoffset` shifts the visible portion of the dash. At `progress = 0`, the offset equals the full circumference, hiding the stroke entirely. At `progress = 100`, the offset is `0` and the stroke is fully drawn.
+
+<Info>
+  The SVG is rotated `-90deg` via the `.progress-ring` class so the ring starts filling from the 12 o'clock position rather than the 3 o'clock default.
+</Info>
+
+## CSS classes
+
+All three classes are defined in `src/index.css` under `@layer components`.
+
+```css
+/* Rotates the SVG so progress starts at the top */
+.progress-ring {
+  transform: rotate(-90deg);
+}
+
+/* Dim background ring showing the full circle */
+.progress-ring-track {
+  stroke: hsl(var(--progress-track));
+}
+
+/* Animated foreground ring */
+.progress-ring-fill {
+  stroke: hsl(var(--progress-fill));
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+}
+```
+
+`stroke-linecap: round` gives the leading edge of the fill a rounded cap, softening the appearance as the ring progresses. The 0.5s ease transition animates the ring smoothly whenever `progress` changes.
+
+## Usage examples
+
+### Driver Matching screen
+
+Displays a driver card and static ETA while the app searches for a driver. `progress` is driven by a simulated interval in `SmartWatchApp`.
+
+```tsx
+<CircularProgress progress={progress} size={200}>
+  <div className="flex flex-col items-center gap-2 animate-scale-in">
+    <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-1">
+      <Car className="w-6 h-6 text-primary" />
+    </div>
+    <div className="space-y-0.5">
+      <p className="text-sm font-semibold text-foreground">Ahmed K.</p>
+      <p className="text-[10px] text-muted-foreground">Toyota Camry</p>
+      <p className="text-xs font-mono text-primary">ABC 1234</p>
+    </div>
+    <div className="mt-2">
+      <span className="watch-eta">5</span>
+      <span className="text-sm text-muted-foreground ml-1">min</span>
+    </div>
+  </div>
+</CircularProgress>
+```
+
+### Tracking screen
+
+Displays a live ETA countdown. Both `progress` and `eta` decrease in real time via intervals managed in `SmartWatchApp`.
+
+```tsx
+<CircularProgress progress={progress} size={200}>
+  <div className="flex flex-col items-center gap-2 animate-scale-in">
+    <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-1">
+      <Car className="w-6 h-6 text-primary" />
+    </div>
+    <div className="space-y-0.5">
+      <p className="text-sm font-semibold text-foreground">{driver.name}</p>
+      <p className="text-[10px] text-muted-foreground">{driver.carModel}</p>
+      <p className="text-xs font-mono text-primary">{driver.plateNumber}</p>
+    </div>
+    <div className="mt-2">
+      <span className="watch-eta">{eta}</span>
+      <span className="text-sm text-muted-foreground ml-1">min</span>
+    </div>
+  </div>
+</CircularProgress>
+```
+
+<Note>
+  Both screens pass `size={200}` rather than the default `240` to leave room for the cancel button below the ring within the circular safe area.
+</Note>

@@ -1,0 +1,180 @@
+---
+title: "Settings & profile"
+description: "Reference for the SettingsScreen, ProfileScreen, and HelpScreen — the entry points for account management, rider info, and support on SmartRide Watch."
+---
+
+The settings flow gives riders access to their profile, notification preferences, payment methods, and help — all reachable from the main request screen with a single tap.
+
+<CardGroup cols={3}>
+  <Card title="SettingsScreen" icon="sliders">
+    Hub for all account and app configuration options
+  </Card>
+  <Card title="ProfileScreen" icon="user">
+    Read-only display of rider identity, payment, and saved addresses
+  </Card>
+  <Card title="HelpScreen" icon="circle-help">
+    Three support channels accessible from Settings
+  </Card>
+</CardGroup>
+
+## Navigation flow
+
+<Steps>
+  <Step title="Open settings">
+    From the **request** screen, tap the settings icon. `SmartWatchApp` calls `setCurrentScreen("settings")`, rendering `SettingsScreen`.
+  </Step>
+  <Step title="Choose a destination">
+    `SettingsScreen` exposes three menu items — **Profile**, **Notifications**, and **Payment** — plus a **Help** button in the header. Tapping an item invokes the corresponding handler prop, navigating to the target screen.
+  </Step>
+  <Step title="Return to settings">
+    Both `ProfileScreen` and `HelpScreen` call `onBack`, which maps back to `setCurrentScreen("settings")`. `NotificationsScreen` does the same.
+  </Step>
+  <Step title="Exit settings">
+    The back button in `SettingsScreen` calls `onBack`, which maps to `setCurrentScreen("request")`.
+  </Step>
+</Steps>
+
+---
+
+## SettingsScreen
+
+`SettingsScreen` is the hub for account and app configuration. It renders a vertically scrollable list of menu items — each with an icon, label, and tap action — and provides a **Help** shortcut in the header.
+
+```tsx SettingsScreen.tsx
+interface SettingsScreenProps {
+  onBack: () => void;
+  onHelp?: () => void;
+  onProfile?: () => void;
+  onNotifications?: () => void;
+}
+```
+
+### Menu items
+
+| Item | Icon | Handler | Navigates to |
+|---|---|---|---|
+| **Profile** | `User` (primary) | `onProfile` | `ProfileScreen` |
+| **Notifications** | `Bell` (warning) | `onNotifications` | `NotificationsScreen` |
+| **Payment** | `CreditCard` (success) | `undefined` (placeholder) | — |
+
+<Note>
+  **Payment** is present in the menu but its `action` is `undefined` in the current prototype. Tapping it has no effect. Wire an `onPayment` prop when the payment flow is built.
+</Note>
+
+The **Help** button lives in the header (top-right corner), separate from the scrollable list, so it is always reachable without scrolling.
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the back button (top-left chevron) is tapped. In `SmartWatchApp` this navigates to the `request` screen.
+</ParamField>
+
+<ParamField path="onHelp" type="() => void">
+  Called when the help icon (top-right `HelpCircle`) is tapped. In `SmartWatchApp` this navigates to the `help` screen.
+</ParamField>
+
+<ParamField path="onProfile" type="() => void">
+  Called when the **Profile** menu item is tapped. In `SmartWatchApp` this navigates to the `profile` screen.
+</ParamField>
+
+<ParamField path="onNotifications" type="() => void">
+  Called when the **Notifications** menu item is tapped. In `SmartWatchApp` this navigates to the `notifications` screen.
+</ParamField>
+
+### Source excerpt
+
+```tsx SettingsScreen.tsx
+const settings = [
+  { icon: User, label: "Profile", color: "text-primary", action: onProfile },
+  { icon: Bell, label: "Notifications", color: "text-warning", action: onNotifications },
+  { icon: CreditCard, label: "Payment", color: "text-success", action: undefined },
+];
+```
+
+The version string `SmartRide v1.0.0` is displayed at the bottom of the screen, satisfying Nielsen heuristic 1 (visibility of system status).
+
+---
+
+## ProfileScreen
+
+`ProfileScreen` displays the rider's account information in a read-only layout. It is divided into three sections: user identity, payment methods, and saved addresses.
+
+```tsx ProfileScreen.tsx
+interface ProfileScreenProps {
+  onBack: () => void;
+}
+```
+
+### Sections
+
+<AccordionGroup>
+  <Accordion title="User identity">
+    Displays the rider's name and email in a card row with a circular avatar placeholder. In the prototype these values are hardcoded:
+
+    ```tsx ProfileScreen.tsx
+    const userInfo = {
+      name: "Mohammed A.",
+      email: "m.alyousef@ksu.edu.sa",
+      phone: "+966 5X XXX XXXX",
+    };
+    ```
+  </Accordion>
+  <Accordion title="Payment methods">
+    Lists payment options with a **Default** badge on the active method.
+
+    ```tsx ProfileScreen.tsx
+    const paymentMethods = [
+      { id: "card", label: "Visa •••• 4532", isDefault: true },
+      { id: "cash", label: "Cash", isDefault: false },
+    ];
+    ```
+  </Accordion>
+  <Accordion title="Saved addresses">
+    Displays labelled shortcuts (Home, Work) with their stored address strings.
+
+    ```tsx ProfileScreen.tsx
+    const savedAddresses = [
+      { id: "home", label: "Home", address: "Al Malqa District" },
+      { id: "work", label: "Work", address: "CCIS Building, KSU" },
+    ];
+    ```
+  </Accordion>
+</AccordionGroup>
+
+A **Synced with phone** indicator (green `Smartphone` icon) appears at the bottom, confirming the data source.
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the back button is tapped. In `SmartWatchApp` this returns to the `settings` screen.
+</ParamField>
+
+---
+
+## HelpScreen
+
+`HelpScreen` is accessible via the `onHelp` handler in `SettingsScreen`. It presents three support channels as tappable rows, applying Nielsen heuristics 6 (recognition over recall) and 10 (help and documentation).
+
+```tsx HelpScreen.tsx
+interface HelpScreenProps {
+  onBack: () => void;
+}
+```
+
+### Support channels
+
+| Channel | Icon | Description |
+|---|---|---|
+| **Chat Support** | `MessageCircle` | Get instant help |
+| **FAQ** | `FileText` | Common questions |
+| **Call Support** | `Headphones` | Talk to us |
+
+<Tip>
+  The screen displays the hint "Swipe up during ride for quick help" at the bottom — a contextual reminder that help is reachable mid-trip, not just from Settings.
+</Tip>
+
+### Props
+
+<ParamField path="onBack" type="() => void" required>
+  Called when the back button is tapped. In `SmartWatchApp` this returns to the `settings` screen.
+</ParamField>
